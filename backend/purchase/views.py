@@ -82,7 +82,7 @@ class PurchaseOrderViewSet(viewsets.ModelViewSet):
             "purchase_order_id": purchase_order.id,
             "status": purchase_order.status
         })
-    
+
     @action(detail=True, methods=["post"], url_path="receive")
     def receive(self, request, pk=None):
 
@@ -120,7 +120,6 @@ class PurchaseOrderViewSet(viewsets.ModelViewSet):
                 {"error": "Purchase order or warehouse not found."},
                 status=status.HTTP_404_NOT_FOUND
             )
-
 
 
 class PurchaseOrderItemViewSet(viewsets.ModelViewSet):

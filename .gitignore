@@ -34,4 +34,3 @@ build/
 Thumbs.db
 # PostgreSQL pgvector extension source/build files
 pgvector/
- 

@@ -174,9 +174,6 @@ class FinancialAIInsightsView(APIView):
         return Response(result, status=status.HTTP_200_OK)
 
 
-
-
-
 class FinancialChatView(APIView):
 
     def post(self, request):

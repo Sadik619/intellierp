@@ -16,5 +16,5 @@ urlpatterns = [
     path("auth/microsoft/", MicrosoftLoginAPIView.as_view(), name="microsoft-login"),
     path("", include(router.urls)),
     path("users/me/", CurrentUserAPIView.as_view(), name="current-user"),
-    
+
 ]

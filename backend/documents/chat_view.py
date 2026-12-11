@@ -108,23 +108,16 @@ class ChatMessageAPIView(APIView):
         role="USER",
         content=question
     )
-        
-
         try:
             profile = request.user.userprofile
-    
-            
             # Retrieve previous conversation messages.
             # Exclude the current question because it has just been saved.
-
             previous_messages = list(
                 session.messages
                 .exclude(id=user_message.id)
                 .order_by("-created_at", "-id")[:10]
             )
-    
             previous_messages.reverse()
-    
             chat_history = [
                 {
                     "role": message.role,
@@ -134,9 +127,7 @@ class ChatMessageAPIView(APIView):
             ]
             print("CHAT HISTORY:", chat_history)
             import logging
-
             logger = logging.getLogger(__name__)
-
             try:
                 result = RAGService().ask_question(
                     question=question,
@@ -150,7 +141,6 @@ class ChatMessageAPIView(APIView):
                     {"error": "Unable to process your question."},
                     status=500
                 )
-            
             # Save AI response and sources
             assistant_message = ChatMessage.objects.create(
                 session=session,
@@ -176,7 +166,6 @@ class ChatMessageAPIView(APIView):
                 },
                 status=status.HTTP_200_OK
             )
-
         except Exception:
             import logging
             logging.exception("Chat processing failed")

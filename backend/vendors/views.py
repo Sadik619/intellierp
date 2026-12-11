@@ -259,4 +259,3 @@ class VendorProductViewSet(viewsets.ModelViewSet):
             )
 
         serializer.save()
-

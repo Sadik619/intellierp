@@ -620,4 +620,3 @@ class ShipmentDelayPredictionView(APIView):
                 {"error": str(error)},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
-

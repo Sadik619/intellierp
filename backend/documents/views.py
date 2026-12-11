@@ -73,7 +73,7 @@ class DocumentChatAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         import logging
-        
+
         logger = logging.getLogger(__name__)
         try:
             profile = request.user.userprofile
@@ -87,7 +87,7 @@ class DocumentChatAPIView(APIView):
                 result,
                 status=status.HTTP_200_OK
             )
-        
+
         except Exception as exc:
             logger.exception("RAG chatbot error")
 

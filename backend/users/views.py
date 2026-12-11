@@ -36,7 +36,7 @@ class MicrosoftLoginAPIView(APIView):
         claims = MicrosoftAuthService.validate_access_token(
             microsoft_token
         )
-        
+
         print("Verified Microsoft tenant ID:", claims.get("tid"))
         print("Verified Microsoft object ID:", claims.get("oid"))
 
@@ -108,4 +108,3 @@ class CurrentUserAPIView(APIView):
             "company_id": profile.company_id,
             "company_name": profile.company.name,
         })
-

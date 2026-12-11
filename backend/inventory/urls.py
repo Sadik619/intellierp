@@ -34,7 +34,7 @@ router.register(
     "stock-movements",
     StockMovementViewSet,
     basename="stock-movement"
-)  
+)
 
 urlpatterns = [
     path(

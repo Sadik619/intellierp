@@ -17,7 +17,7 @@ from .views import ShipmentDispatchView
 from .views import ShipmentAnalyticsView
 from .views import ShipmentDelayPredictionView
 router = DefaultRouter()
-from .views import ShipmentDashboardView    
+from .views import ShipmentDashboardView
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
@@ -82,7 +82,7 @@ urlpatterns = [
         "shipments/track/<str:tracking_number>/",
         ShipmentTrackingView.as_view(),
         name="shipment-tracking"
-    ),  
+    ),
     path(
         "shipments/<int:shipment_id>/dispatch/",
         ShipmentDispatchView.as_view(),
