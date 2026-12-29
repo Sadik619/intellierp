@@ -21,8 +21,8 @@ import ReportsDashboard from "./reports/ReportsDashboard";
 import ProductManagement from "./inventory/ProductManagement";
 import WarehouseManagement from "./inventory/WarehouseManagement";
 import PurchaseManagement from "./purchase/PurchaseManagement";
+import ShipmentList from "./sales/ShipmentList";
 import Settings from "./settings/Settings";
-
 import {
   ResponsiveContainer,
   BarChart,
@@ -102,8 +102,43 @@ function App({ microsoftRedirectAccount }) {
   const [companyId, setCompanyId] = useState(null);
   const [user, setUser] = useState(null);
 
-  const isAdmin = user?.role === "ADMIN";
-  const isEmployee = user?.role === "EMPLOYEE";
+  const role = user?.role?.toUpperCase();
+  const isAdmin = role === "ADMIN";
+
+  // Frontend tab visibility only. Django REST permissions must enforce
+  // the same policy on every API endpoint.
+  const ROLE_MODULE_ACCESS = {
+    ADMIN: [
+      "dashboard",
+      "sales-dashboard", "sales-customers", "sales-orders",
+      "sales-forecast", "sales-shipments", "sales-tracking",
+      "sales-analytics", "inventory-dashboard", "products",
+      "warehouses", "purchase", "vendors", "finance",
+      "reports", "settings","sales-shipment-list",
+    ],
+
+    AUTHOR: [
+      "sales-customers", "sales-orders", "sales-shipments",
+      "products", "purchase", "vendors", "reports","sales-shipment-list",
+    ],
+
+    EDITOR: [
+      "sales-dashboard", "sales-customers", "sales-orders",
+      "sales-forecast", "sales-shipments", "sales-tracking",
+      "sales-analytics", "inventory-dashboard", "products",
+      "warehouses", "purchase", "vendors", "reports","sales-shipment-list",
+    ],
+
+    VIEWER: [
+      "dashboard", "sales-dashboard", "inventory-dashboard",
+      "sales-tracking", "reports","sales-shipment-list",
+    ],
+  };
+
+  const allowedModules = ROLE_MODULE_ACCESS[role] || [];
+
+  const canAccessModule = (key) =>
+    allowedModules.includes(key);
 
   const isDarkMode = themeMode === "dark";
   const REDUCTION_PERCENT = 15;
@@ -227,13 +262,25 @@ const fetchProfile = async () => {
       return;
     }
 
-    fetchFinancialData();
-    fetchAIInsights();
+    // The main financial overview and financial AI insights are ADMIN-only.
+    if (isAdmin) {
+      fetchFinancialData();
+      fetchAIInsights();
+    }
 
-  }, [isAuthenticated, companyId, year]);
-  // Sidebar menu
-  
-const menuItems = [
+  }, [isAuthenticated, companyId, year, isAdmin]);
+
+  // Move users away from a tab they are not allowed to open, including
+  // when their role changes or they reload with an old selected tab.
+  useEffect(() => {
+    if (!user) return;
+    if (!canAccessModule(activeModule)) {
+      setActiveModule(allowedModules[0] || "");
+    }
+  }, [user, activeModule, role]);
+
+  // Sidebar menu: only show modules allowed for the logged-in role.
+  const allMenuItems = [
   {
     key: "dashboard",
     icon: <DashboardOutlined />,
@@ -264,6 +311,10 @@ const menuItems = [
         key: "sales-shipments",
         label: "Shipment Management",
       },
+      {
+  key: "sales-shipment-list",
+  label: "Shipment List",
+},
       {
         key: "sales-tracking",
         label: "Shipment Tracking",
@@ -303,21 +354,11 @@ const menuItems = [
     label: "Vendors",
   },
 
-  // ADMIN ONLY
-  ...(isAdmin
-    ? [
-        {
-          key: "finance",
-          icon: <DollarOutlined />,
-          label: "Finance",
-        },
-        // {
-        //   key: "users",
-        //   icon: <TeamOutlined />,
-        //   label: "User Management",
-        // },
-      ]
-    : []),
+  {
+    key: "finance",
+    icon: <DollarOutlined />,
+    label: "Finance",
+  },
 
   {
     key: "reports",
@@ -331,6 +372,19 @@ const menuItems = [
   },
 ];
 
+  const menuItems = allMenuItems.reduce((visibleItems, item) => {
+    if (item.children) {
+      const visibleChildren = item.children.filter((child) =>
+        canAccessModule(child.key)
+      );
+      if (visibleChildren.length > 0) {
+        visibleItems.push({ ...item, children: visibleChildren });
+      }
+    } else if (canAccessModule(item.key)) {
+      visibleItems.push(item);
+    }
+    return visibleItems;
+  }, []);
 
   // Financial summary
   const summary = financialData?.financial_summary;
@@ -513,7 +567,9 @@ if (isAuthenticated && !user) {
         
       {/* Main Dashboard */}
       <Content className="dashboard-content">
-        {activeModule === "sales-customers" ? (
+        {!canAccessModule(activeModule) ? (
+          null
+        ) : activeModule === "sales-customers" ? (
           <CustomerManagement companyId={companyId} />
         ): activeModule === "sales-orders" ? (
     <SalesOrders companyId={companyId} />
@@ -523,6 +579,8 @@ if (isAuthenticated && !user) {
           <SalesForecasting companyId={companyId} />
         ) : activeModule === "sales-shipments" ? (
           <ShipmentManagement />
+          ) : activeModule === "sales-shipment-list" ? (
+  <ShipmentList companyId={companyId} />
         ) : activeModule === "sales-tracking" ? (
           <ShipmentTracking />
         )  : activeModule === "warehouses" ? (

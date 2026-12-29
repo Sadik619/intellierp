@@ -3,7 +3,7 @@ import logging
 import uuid
 import requests
 import jwt
-
+from jwt.algorithms import RSAAlgorithm
 from django.conf import settings
 from rest_framework.exceptions import AuthenticationFailed
 
@@ -109,9 +109,12 @@ class MicrosoftAuthService:
                 )
 
             # 5. Convert the JWK into a public verification key.
-            public_key = jwt.algorithms.RSAAlgorithm.from_jwk(
-                __import__("json").dumps(signing_jwk)
-            )
+            # public_key = jwt.algorithms.RSAAlgorithm.from_jwk(
+            #     __import__("json").dumps(signing_jwk)
+            # )
+            public_key = RSAAlgorithm.from_jwk(
+    __import__("json").dumps(signing_jwk)
+)
 
             # 6. Validate signature, audience, issuer and expiry.
             claims = jwt.decode(

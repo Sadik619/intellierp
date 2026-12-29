@@ -5,7 +5,7 @@ from django.conf import settings
 class EmbeddingService:
 
     MODEL_NAME = "nomic-embed-text"
-    OLLAMA_URL = "http://localhost:11434/api/embed"
+    OLLAMA_URL = "http://host.docker.internal:11434/api/embed"
 
     @classmethod
     def generate_embedding(cls, text):

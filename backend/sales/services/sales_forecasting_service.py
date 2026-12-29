@@ -101,13 +101,25 @@ class SalesForecastingService:
             "MS",
             fill_value=0
         )
-
         if len(monthly_sales) < 12:
+
+            historical = [
+                {
+                    "month": index.strftime("%Y-%m"),
+                    "actual_revenue": float(amount)
+                }
+                for index, amount in monthly_sales.items()
+            ]
+
             return {
-                "message": "At least 12 months of historical sales data are required.",
+                "message": "Insufficient historical data for forecasting.",
                 "historical_months": len(monthly_sales),
-                "forecast": []
+                "historical_sales": historical,
+                "forecast": [],
+                "selected_model": None,
+                "model_comparison": {}
             }
+
 
         # 3. Prepare machine learning features
         months = monthly_sales.index.month

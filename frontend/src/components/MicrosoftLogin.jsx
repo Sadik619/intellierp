@@ -50,6 +50,7 @@ function MicrosoftLogin({
         let tokenResponse;
 
         try {
+
           tokenResponse = await instance.acquireTokenSilent({
             ...apiTokenRequest,
             account,
@@ -60,6 +61,7 @@ function MicrosoftLogin({
           }
 
           // Request API permission interactively if necessary.
+          sessionStorage.setItem("intellierp_microsoft_redirect", "1");
           await instance.acquireTokenRedirect({
             ...apiTokenRequest,
             account,
@@ -101,8 +103,13 @@ function MicrosoftLogin({
 
         const user = userResponse.data;
 
-        if (user.role !== "ADMIN") {
-          throw new Error("Administrator access required.");
+        // if (user.role !== "ADMIN") {
+        //   throw new Error("Administrator access required.");
+        // }
+        const allowedRoles = ["ADMIN", "AUTHOR", "EDITOR", "VIEWER"];
+
+        if (!allowedRoles.includes(user.role)) {
+          throw new Error("Your IntelliERP account does not have a valid role.");
         }
 
         instance.setActiveAccount(account);
@@ -144,31 +151,26 @@ function MicrosoftLogin({
   ]);
 
   // Start Microsoft login only when the user clicks.
-  const handleLogin = async () => {
-    if (loginStarted.current || interactionInProgress) {
-      return;
-    }
+const handleLogin = async () => {
+    if (loginStarted.current) return;
 
     loginStarted.current = true;
     setLoading(true);
 
     try {
-      await instance.loginRedirect({
-        scopes: ["openid", "profile", "email"],
-        prompt: "select_account",
-      });
-
+        sessionStorage.setItem("intellierp_microsoft_redirect", "1");
+        await instance.loginRedirect({
+            scopes: ["openid", "profile", "email"],
+            prompt: "select_account",
+        });
     } catch (error) {
-      loginStarted.current = false;
-      setLoading(false);
+        console.error("Microsoft login failed:", error);
 
-      console.error("Microsoft login error:", error);
-
-      message.error(
-        error.message || "Microsoft login failed."
-      );
+        loginStarted.current = false;
+        setLoading(false);
     }
-  };
+};
+
 
   // IntelliERP-only logout.
   // Do not sign out of the Microsoft session.

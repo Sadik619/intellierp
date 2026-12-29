@@ -18,6 +18,7 @@ class UserProfile(models.Model):
 
     ROLE_CHOICES = [
         ("ADMIN", "Admin"),
+        ("EMPLOYEE", "Employee"),
         ("AUTHOR", "Author"),
         ("EDITOR", "Editor"),
         ("VIEWER", "Viewer"),

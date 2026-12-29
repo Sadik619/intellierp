@@ -6,7 +6,6 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from sales.services.order_fulfillment_service import OrderFulfillmentService
 from .models import (
     Customer,
     SalesOrder,
@@ -23,12 +22,11 @@ from .serializers import (
     ShipmentItemSerializer,
 )
 from users.permissions import (
-    IsAdminRole,
     IsEmployeeOrAdmin,
     IsAdminOrReadOnly,
 )
 from inventory.models import Warehouse
-
+from users.permissions import RolePermission
 from .services.fulfillment_service import SalesFulfillmentService
 from .services.sales_forecasting_service import SalesForecastingService
 from .services.forecast_evaluation_service import ForecastEvaluationService
@@ -47,7 +45,7 @@ class CustomerViewSet(viewsets.ModelViewSet):
 
     serializer_class = CustomerSerializer
     permission_classes = [
-        IsAdminOrReadOnly
+        RolePermission
     ]
 
     def get_queryset(self):
@@ -72,7 +70,11 @@ class CustomerViewSet(viewsets.ModelViewSet):
 class SalesOrderViewSet(viewsets.ModelViewSet):
 
     serializer_class = SalesOrderSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    role_action_map = {
+        "confirm": "confirm",
+        "fulfill": "fulfill",
+    }
 
     def get_queryset(self):
         company = self.request.user.userprofile.company
@@ -158,7 +160,37 @@ class SalesOrderViewSet(viewsets.ModelViewSet):
                 {"error": str(error)},
                 status=status.HTTP_400_BAD_REQUEST
             )
+    @action(detail=True, methods=["post"], url_path="confirm")
+    def confirm(self, request, pk=None):
+        sales_order = self.get_object()
 
+        if sales_order.status != "PENDING":
+            return Response(
+                {
+                    "error": (
+                        "Only pending sales orders can be confirmed."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not sales_order.items.exists():
+            return Response(
+                {"error": "Cannot confirm an order without items."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        sales_order.status = "CONFIRMED"
+        sales_order.save(update_fields=["status"])
+
+        return Response(
+            {
+                "message": "Sales order confirmed successfully.",
+                "sales_order_id": sales_order.id,
+                "status": sales_order.status
+            },
+            status=status.HTTP_200_OK
+        )
 
 # ==========================================================
 # SALES ORDER ITEM MANAGEMENT
@@ -167,7 +199,7 @@ class SalesOrderViewSet(viewsets.ModelViewSet):
 class SalesOrderItemViewSet(viewsets.ModelViewSet):
 
     serializer_class = SalesOrderItemSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
 
     def get_queryset(self):
         company = self.request.user.userprofile.company
@@ -232,7 +264,7 @@ class SalesOrderItemViewSet(viewsets.ModelViewSet):
 
 class SalesForecastView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
 
     def get(self, request):
 
@@ -275,7 +307,7 @@ class SalesForecastView(APIView):
 
 class SalesForecastEvaluationView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
 
     def get(self, request):
 
@@ -297,7 +329,8 @@ class SalesForecastEvaluationView(APIView):
 
 class SalesDashboardView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    role_action = "read"
 
     def get(self, request):
 
@@ -342,7 +375,7 @@ class ShipmentViewSet(viewsets.ModelViewSet):
 
     serializer_class = ShipmentSerializer
     permission_classes = [
-        IsEmployeeOrAdmin
+        RolePermission
     ]
 
     def get_queryset(self):
@@ -386,8 +419,8 @@ class ShipmentViewSet(viewsets.ModelViewSet):
 
 class ShipmentTrackingView(APIView):
 
-    permission_classes = [IsAuthenticated]
-
+    permission_classes = [RolePermission]
+    role_action = "read"
     def get(self, request, tracking_number):
 
         shipment = get_object_or_404(
@@ -411,7 +444,7 @@ class ShipmentTrackingView(APIView):
 class ShipmentItemViewSet(viewsets.ModelViewSet):
 
     serializer_class = ShipmentItemSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
 
     def get_queryset(self):
 
@@ -457,7 +490,8 @@ class ShipmentItemViewSet(viewsets.ModelViewSet):
 
 class ShipmentDispatchView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    role_action = "dispatch"
 
     def post(self, request, shipment_id):
 
@@ -502,7 +536,7 @@ class ShipmentDispatchView(APIView):
 
 class ShipmentDashboardView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
 
     def get(self, request):
 
@@ -524,7 +558,7 @@ class ShipmentDashboardView(APIView):
 
 class ShipmentAnalyticsView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
 
     def get(self, request):
 
@@ -574,7 +608,7 @@ class ShipmentAnalyticsView(APIView):
 
 class ShipmentDelayPredictionView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
 
     def get(self, request, shipment_id):
 

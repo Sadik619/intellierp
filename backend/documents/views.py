@@ -8,8 +8,8 @@ from rest_framework.permissions import IsAuthenticated
 from documents.serializers import DocumentSerializer
 from documents.services.document_service import DocumentProcessingService
 from documents.services.rag_service import RAGService
-
-
+import logging
+logger = logging.getLogger(__name__)
 class DocumentUploadAPIView(APIView):
 
     permission_classes = [IsAuthenticated]
@@ -45,14 +45,21 @@ class DocumentUploadAPIView(APIView):
                     status=status.HTTP_201_CREATED
                 )
 
-            except Exception:
+            except Exception as exc:
+                logger.exception(
+                    "Document processing failed for document_id=%s",
+                    document.id
+                )
+
                 document.delete()
 
                 return Response(
-                    {"error": "Document processing failed."},
+                    {
+                        "error": "Document processing failed.",
+                        "details": str(exc)
+                    },
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
-
         return Response(
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST

@@ -1,5 +1,4 @@
 from rest_framework import viewsets
-from rest_framework.permissions import AllowAny
 
 from .models import Vendor
 from .serializers import VendorSerializer
@@ -30,16 +29,15 @@ from vendors.services.vendor_recommendation_service import (
 )
 from rest_framework.permissions import IsAuthenticated
 from users.permissions import (
-    IsAdminRole,
-    IsEmployeeOrAdmin,
     IsAdminOrReadOnly,
 )
 
+from users.permissions import RolePermission
 class VendorViewSet(viewsets.ModelViewSet):
 
     serializer_class = VendorSerializer
     permission_classes = [
-        IsAdminOrReadOnly
+        RolePermission
     ]
 
     def get_queryset(self):
@@ -57,26 +55,36 @@ class VendorViewSet(viewsets.ModelViewSet):
             company=self.request.user.userprofile.company
         )
 
-class VendorIntelligenceView(APIView):
+from rest_framework.permissions import IsAuthenticated
 
+class VendorIntelligenceView(APIView):
+    permission_classes = [IsAuthenticated]
     def get(self, request):
 
-        company_id = request.query_params.get("company_id")
+        # company_id = request.query_params.get("company_id")
+        profile = getattr(request.user, "userprofile", None)
 
-        if not company_id:
+        if not profile or not profile.company:
             return Response(
-                {"error": "company_id is required."},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Company profile not found."},
+                status=status.HTTP_403_FORBIDDEN
             )
 
-        try:
-            company = Company.objects.get(id=company_id)
+        company = profile.company
+        # if not company_id:
+        #     return Response(
+        #         {"error": "company_id is required."},
+        #         status=status.HTTP_400_BAD_REQUEST
+        #     )
 
-        except (Company.DoesNotExist, ValueError):
-            return Response(
-                {"error": "Invalid company ID."},
-                status=status.HTTP_404_NOT_FOUND
-            )
+        # try:
+        #     company = Company.objects.get(id=company_id)
+
+        # except (Company.DoesNotExist, ValueError):
+        #     return Response(
+        #         {"error": "Invalid company ID."},
+        #         status=status.HTTP_404_NOT_FOUND
+        #     )
 
         vendors = Vendor.objects.filter(
             company=company

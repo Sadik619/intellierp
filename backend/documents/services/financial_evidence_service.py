@@ -14,6 +14,10 @@ class FinancialEvidenceService:
             r"\btotal revenue\b",
             r"\brevenue\b"
         ],
+        "income": [
+            r"\btotal income\b",
+            r"\bincome\b"
+        ],
         "expenses": [
             r"\btotal operating expenses\b",
             r"\btotal expenses\b",
@@ -34,7 +38,10 @@ class FinancialEvidenceService:
         "electricity": [
             r"\belectricity expenses?\b",
             r"\bpower bill\b"
-        ]
+        ],
+        "other_expenses": [
+    r"\bother expenses\b"
+],
     }
 
     @staticmethod
@@ -97,6 +104,7 @@ class FinancialEvidenceService:
         "marketing",
         "revenue",
         "expenses",
+         "income",
         ]
 
         for metric in priority:

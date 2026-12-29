@@ -1,3 +1,12 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Database backups
+*.dump
+*.sql
+*.sqlite3
 
 # Python
 __pycache__/
@@ -7,13 +16,7 @@ __pycache__/
 venv/
 env/
 
-# Environment variables
-.env
-.env.*
-!.env.example
-
 # Django
-db.sqlite3
 media/
 staticfiles/
 
@@ -32,5 +35,6 @@ build/
 # OS
 .DS_Store
 Thumbs.db
-# PostgreSQL pgvector extension source/build files
+
+# PostgreSQL pgvector source/build files
 pgvector/

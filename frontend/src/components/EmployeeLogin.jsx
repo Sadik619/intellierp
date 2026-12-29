@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Form, Input, Button, Card, Typography, message } from "antd";
+// import { Form, Input, Button, Card, Typography, App } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
 import api from "../services/api";
 
@@ -9,47 +10,46 @@ const { Title, Text } = Typography;
 function EmployeeLogin({ onLoginSuccess, compact = false }) {
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (values) => {
-    try {
-      setLoading(true);
 
-      const response = await api.post("/token/", {
-        username: values.username,
-        password: values.password,
-      });
+const handleLogin = async (values) => {
+  try {
+    setLoading(true);
 
-      localStorage.setItem("access_token", response.data.access);
-      localStorage.setItem("refresh_token", response.data.refresh);
+    const response = await api.post("/token/", {
+      username: values.username.trim(),
+      password: values.password,
+    });
 
-      api.defaults.headers.common.Authorization =
-        `Bearer ${response.data.access}`;
+    localStorage.setItem("access_token", response.data.access);
+    localStorage.setItem("refresh_token", response.data.refresh);
 
-      const userResponse = await api.get("/users/me/");
+    api.defaults.headers.common.Authorization =
+      `Bearer ${response.data.access}`;
 
-      if (userResponse.data.role !== "EMPLOYEE") {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        delete api.defaults.headers.common.Authorization;
+    const userResponse = await api.get("/users/me/");
 
-        message.error("This login is only for employees.");
-        return;
-      }
+    // Allow authenticated users with their assigned roles.
+    message.success("Login successful!");
 
-      message.success("Employee login successful!");
-      onLoginSuccess?.(userResponse.data);
-    } catch (error) {
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
+    onLoginSuccess?.(userResponse.data);
 
-      message.error(
-        error.response?.data?.detail ||
-        error.response?.data?.error ||
-        "Invalid username or password."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  } catch (error) {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+
+    delete api.defaults.headers.common.Authorization;
+
+    message.error(
+      error.response?.data?.detail ||
+      error.response?.data?.error ||
+      "Login failed. Please check your credentials."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
+
   const form = (
     <Form
       layout="vertical"

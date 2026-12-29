@@ -1,86 +1,54 @@
-
-import { StrictMode } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { MsalProvider } from "@azure/msal-react";
+import { MsalProvider, useMsal } from "@azure/msal-react";
+import { InteractionStatus } from "@azure/msal-browser";
 import { App as AntdApp, Spin } from "antd";
 
 import { msalInstance } from "./auth/msalConfig";
 import App from "./App.jsx";
 import "./index.css";
 
-const root = createRoot(document.getElementById("root"));
+function MsalApp() {
+  const { instance, accounts, inProgress } = useMsal();
 
-async function startApplication() {
-  try {
-    // Initialize Microsoft authentication.
-    await msalInstance.initialize();
+  const [redirectAccount, setRedirectAccount] = useState(null);
+  const [redirectChecked, setRedirectChecked] = useState(false);
 
-    // Process the Microsoft redirect response.
-    const response = await msalInstance.handleRedirectPromise();
-
-    if (response?.account) {
-      msalInstance.setActiveAccount(response.account);
-
-      console.log(
-        "Microsoft login successful:",
-        response.account.username
-      );
+  useEffect(() => {
+    if (inProgress !== InteractionStatus.None) {
+      return;
     }
 
-    // Restore a cached Microsoft account if available.
-    // This does not automatically authenticate into IntelliERP.
-    const accounts = msalInstance.getAllAccounts();
+    const pendingRedirect =
+      sessionStorage.getItem("intellierp_microsoft_redirect") === "1";
 
-    if (!msalInstance.getActiveAccount() && accounts.length > 0) {
-      msalInstance.setActiveAccount(accounts[0]);
+    if (pendingRedirect) {
+      sessionStorage.removeItem("intellierp_microsoft_redirect");
+
+      const account =
+        instance.getActiveAccount() || accounts[0] || null;
+
+      setRedirectAccount(account);
     }
 
-    // Render application after MSAL initialization.
-    root.render(
-      <StrictMode>
-        <MsalProvider instance={msalInstance}>
-          <AntdApp>
-            <App
-              microsoftRedirectAccount={response?.account || null}
-            />
-          </AntdApp>
-        </MsalProvider>
-      </StrictMode>
-    );
+    setRedirectChecked(true);
+  }, [inProgress, instance, accounts]);
 
-  } catch (error) {
-    console.error(
-      "Unable to initialize Microsoft authentication:",
-      error
-    );
-
-    root.render(
-      <div style={{ padding: 30, textAlign: "center" }}>
-        <h3>IntelliERP Authentication Error</h3>
-        <p>Unable to initialize Microsoft authentication.</p>
-        <button onClick={() => window.location.reload()}>
-          Retry
-        </button>
-      </div>
-    );
+  if (!redirectChecked) {
+    return <Spin fullscreen description="Checking Microsoft login..." />;
   }
+
+  return <App microsoftRedirectAccount={redirectAccount} />;
 }
 
-// Initial loading screen.
-root.render(
-  <div
-    style={{
-      minHeight: "100vh",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      flexDirection: "column",
-      gap: 15,
-    }}
-  >
-    <Spin size="large" />
-    <p>Initializing IntelliERP...</p>
-  </div>
-);
+const root = createRoot(document.getElementById("root"));
 
-startApplication();
+root.render(
+  <StrictMode>
+    <MsalProvider instance={msalInstance}>
+      <AntdApp>
+        <MsalApp />
+      </AntdApp>
+    </MsalProvider>
+  </StrictMode>
+);

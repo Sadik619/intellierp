@@ -20,9 +20,10 @@ class RAGService:
     def __init__(self):
 
         self.llm = ChatOllama(
-            model="llama3.2:1b",
-            temperature=0
-        )
+    model="llama3.2:1b",
+    base_url="http://host.docker.internal:11434",
+    temperature=0
+)
 
         # Question rewriting prompt
         self.rewrite_prompt = ChatPromptTemplate.from_messages([
@@ -393,6 +394,16 @@ class RAGService:
         # Step 5: Identify requested financial metric
         question_lower = standalone_question.lower()
 
+#         metric_patterns = {
+#     "net_profit": r"\bnet profit\b|\bprofit after tax\b",
+#     "electricity": r"\belectricity\b|\bpower bill\b",
+#     "salary": r"\bsalaries\b|\bsalary\b",
+#     "rent": r"\brent\b",
+#     "marketing": r"\bmarketing\b",
+#     "revenue": r"\btotal revenue\b|\brevenue\b",
+#     "expenses": r"\btotal operating expenses\b|\btotal expenses\b"
+# }
+
         metric_patterns = {
     "net_profit": r"\bnet profit\b|\bprofit after tax\b",
     "electricity": r"\belectricity\b|\bpower bill\b",
@@ -402,7 +413,6 @@ class RAGService:
     "revenue": r"\btotal revenue\b|\brevenue\b",
     "expenses": r"\btotal operating expenses\b|\btotal expenses\b"
 }
-
         requested_metric = None
 
         for metric, pattern in metric_patterns.items():

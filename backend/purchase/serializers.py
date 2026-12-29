@@ -18,11 +18,12 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         ]
 
         read_only_fields = [
-            "id",
-            "company",
-            "total_amount",
-            "created_at",
-        ]
+    "id",
+    "company",
+    "status",
+    "total_amount",
+    "created_at",
+]
 
     def validate(self, attrs):
 
@@ -70,10 +71,18 @@ class PurchaseOrderItemSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
+
         order = attrs.get(
             "purchase_order",
             getattr(self.instance, "purchase_order", None)
         )
+
+        if order and order.status != "PENDING":
+            raise serializers.ValidationError(
+                "Purchase order items can only be modified while the order is pending."
+            )
+
+        # Keep your existing validation below.
 
         product = attrs.get(
             "product",

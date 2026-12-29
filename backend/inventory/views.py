@@ -13,12 +13,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-
+from django.core.cache import cache
 from users.models import Company
 from .models import Product
 from .services.inventory_demand_forecast_service import (
     InventoryDemandForecastService
 )
+from .services.cache_service import InventoryCacheService
 from .services.low_stock_service import LowStockService
 # from .services.receiving_service import PurchaseReceivingService
 from django.db.models import Sum, F, DecimalField
@@ -40,6 +41,31 @@ from .models import Product
 from .serializers import ProductSerializer
 
 
+# class ProductViewSet(viewsets.ModelViewSet):
+
+#     serializer_class = ProductSerializer
+#     permission_classes = [IsAuthenticated]
+
+#     def get_queryset(self):
+#         company = self.request.user.userprofile.company
+
+#         return Product.objects.filter(
+#             company=company
+#         ).order_by("-id")
+
+#     def perform_create(self, serializer):
+#         company = self.request.user.userprofile.company
+#         serializer.save(company=company)
+
+from rest_framework import viewsets
+from rest_framework.permissions import AllowAny
+
+from .models import StockMovement, WarehouseStock
+from .serializers import (
+    StockMovementSerializer,
+    WarehouseStockSerializer
+)
+
 class ProductViewSet(viewsets.ModelViewSet):
 
     serializer_class = ProductSerializer
@@ -52,18 +78,48 @@ class ProductViewSet(viewsets.ModelViewSet):
             company=company
         ).order_by("-id")
 
+    def list(self, request, *args, **kwargs):
+
+        company_id = request.user.userprofile.company_id
+
+        cached_data = InventoryCacheService.get_products(
+            company_id
+        )
+
+        if cached_data is not None:
+            print("PRODUCT CACHE HIT")
+            return Response(cached_data)
+
+        print("PRODUCT CACHE MISS")
+
+        response = super().list(request, *args, **kwargs)
+
+        InventoryCacheService.set_products(
+            company_id,
+            response.data
+        )
+        return response
+
     def perform_create(self, serializer):
         company = self.request.user.userprofile.company
+
         serializer.save(company=company)
 
-from rest_framework import viewsets
-from rest_framework.permissions import AllowAny
+        InventoryCacheService.invalidate_products(company.id)
 
-from .models import StockMovement, WarehouseStock
-from .serializers import (
-    StockMovementSerializer,
-    WarehouseStockSerializer
-)
+    def perform_update(self, serializer):
+        company_id = serializer.instance.company_id
+
+        serializer.save()
+
+        InventoryCacheService.invalidate_products(company_id)
+
+    def perform_destroy(self, instance):
+        company_id = instance.company_id
+
+        instance.delete()
+
+        InventoryCacheService.invalidate_products(company_id)
 
 class WarehouseViewSet(viewsets.ModelViewSet):
 
