@@ -195,7 +195,20 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 REDIS_URL = os.getenv("REDIS_URL")
-
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+    },
+}
 if not REDIS_URL and os.getenv("REDIS_HOST"):
     REDIS_URL = (
         f"redis://{os.getenv('REDIS_HOST')}:"
