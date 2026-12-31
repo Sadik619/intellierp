@@ -34,10 +34,8 @@ class UserProfileInline(admin.StackedInline):
         "microsoft_user_id",
     )
 
-    readonly_fields = ("microsoft_user_id",)
 
-
-# Replace Django's default User admin with our custom version.
+# Replace Django's default User admin.
 admin.site.unregister(User)
 
 
