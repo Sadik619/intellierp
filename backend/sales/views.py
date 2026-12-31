@@ -265,7 +265,7 @@ class SalesOrderItemViewSet(viewsets.ModelViewSet):
 class SalesForecastView(APIView):
 
     permission_classes = [RolePermission]
-
+    role_action = "read"
     def get(self, request):
 
         company = request.user.userprofile.company
@@ -308,6 +308,7 @@ class SalesForecastView(APIView):
 class SalesForecastEvaluationView(APIView):
 
     permission_classes = [RolePermission]
+    role_action = "read"
 
     def get(self, request):
 
