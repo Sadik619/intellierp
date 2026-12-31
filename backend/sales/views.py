@@ -538,6 +538,7 @@ class ShipmentDispatchView(APIView):
 class ShipmentDashboardView(APIView):
 
     permission_classes = [RolePermission]
+    role_action = "read"
 
     def get(self, request):
 
@@ -560,6 +561,7 @@ class ShipmentDashboardView(APIView):
 class ShipmentAnalyticsView(APIView):
 
     permission_classes = [RolePermission]
+    role_action = "read"
 
     def get(self, request):
 
