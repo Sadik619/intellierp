@@ -55,11 +55,17 @@ ALLOWED_HOSTS = [
     ).split(",")
     if host.strip()
 ]
+# CORS_ALLOWED_ORIGINS = [
+#     "http://localhost:5173",
+#     "http://localhost:5174",
+#     "http://127.0.0.1:5173",
+#     "http://127.0.0.1:5174",
+# ]
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         "CORS_ALLOWED_ORIGINS",
-        "https://intellierp.vercel.app,http://localhost:5173"
+        "https://intellierp.vercel.app,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
     ).split(",")
     if origin.strip()
 ]
@@ -120,10 +126,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-DATABASE_URL = os.getenv("DATABASE_URL")
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
-if DATABASE_URL:
-    # Hosted PostgreSQL (Neon)
+if DATABASE_URL.startswith(("postgres://", "postgresql://")):
     DATABASES = {
         "default": dj_database_url.parse(
             DATABASE_URL,
@@ -132,7 +137,6 @@ if DATABASE_URL:
         )
     }
 else:
-    # Local Docker PostgreSQL
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -143,6 +147,7 @@ else:
             "PORT": os.getenv("DB_PORT", "5432"),
         }
     }
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
